@@ -57,13 +57,17 @@ fun PrescriptionScreen(store: Store, onBack: () -> Unit, onNext: () -> Unit) {
     var showDialog by remember { mutableStateOf(false) }
     var editIndex by remember { mutableStateOf(-1) }
     var editing by remember { mutableStateOf<Medicine?>(null) }
+    var rawText by remember { mutableStateOf("") }
+    var showRaw by remember { mutableStateOf(false) }
 
     fun recognize(uri: Uri) {
         scope.launch {
             busy = true
             error = null
+            rawText = ""
             try {
                 val text = recognizeText(context, uri)
+                rawText = text
                 thumb = loadThumb(context, uri)
                 val parsed = parsePrescription(text)
                 if (parsed.isEmpty()) {
@@ -119,7 +123,7 @@ fun PrescriptionScreen(store: Store, onBack: () -> Unit, onNext: () -> Unit) {
                 ) {
                     Text("处方照片", color = TextGray, fontSize = 15.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text("支持拍照或从相册选择", color = TextGray, fontSize = 13.sp)
+                    Text("铺平、光线充足、整张处方入镜", color = TextGray, fontSize = 13.sp)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -160,6 +164,22 @@ fun PrescriptionScreen(store: Store, onBack: () -> Unit, onNext: () -> Unit) {
                 fontSize = 13.sp,
                 lineHeight = 19.sp
             )
+        }
+        if (rawText.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                if (showRaw) "收起识别原文 ▴" else "查看识别原文 ▾",
+                color = Teal,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { showRaw = !showRaw }
+                    .padding(vertical = 6.dp)
+            )
+            if (showRaw) {
+                Spacer(Modifier.height(6.dp))
+                SoftCard { Text(rawText, color = TextGray, fontSize = 13.sp, lineHeight = 19.sp) }
+            }
         }
         Spacer(Modifier.height(20.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

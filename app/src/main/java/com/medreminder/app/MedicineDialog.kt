@@ -43,6 +43,9 @@ fun MedicineDialog(initial: Medicine?, onSave: (Medicine) -> Unit, onDismiss: ()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("饭前", "饭后", "随餐").forEach { t -> ChoiceChip(t, timing == t) { timing = t } }
                 }
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("睡前", "空腹").forEach { t -> ChoiceChip(t, timing == t) { timing = t } }
+                }
             }
         },
         confirmButton = {

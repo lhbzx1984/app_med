@@ -47,8 +47,7 @@ private val JUNK_WORDS = listOf(
 private fun isNameChar(c: Char): Boolean =
     c in '\u4e00'..'\u9fa5' || c.isLetterOrDigit() || c == '·' || c == '-'
 
-// 全角转半角；只在"相邻单字"之间合并 OCR 插入的空格（如 阿 莫 西 林），
-// 避免把"维生素C片 每次1片"粘成一条
+// 全角转半角；去掉汉字之间被 OCR 插入的空格（如 "胶 体 果 胶 铋 胶 囊"、"每 次 0.2g"、"餐 前"）
 private fun normalize(text: String): String {
     val sb = StringBuilder(text.length)
     for (raw in text) {
@@ -59,7 +58,10 @@ private fun normalize(text: String): String {
         }
         sb.append(ch)
     }
-    return sb.toString().lines().joinToString("\n") { mergeSpacedChars(it) }
+    var s = sb.toString()
+    val gap = Regex("([\\u4e00-\\u9fa5])[ \\t]+(?=[\\u4e00-\\u9fa5])")
+    repeat(4) { s = s.replace(gap, "$1") }
+    return s
 }
 
 // 用药说明类词，出现在"药名"里说明这段不是药名
@@ -67,29 +69,6 @@ private val NO_NAME_WORDS = listOf(
     "每次", "每日", "每天", "一次", "单次", "口服", "静滴", "静注", "肌注",
     "皮下", "外用", "饭前", "饭后", "餐前", "餐后", "睡前", "空腹"
 )
-
-private fun isPureCjk(s: String): Boolean =
-    s.isNotEmpty() && s.all { it in '\u4e00'..'\u9fa5' }
-
-private fun mergeSpacedChars(line: String): String {
-    val tokens = line.split(' ', '\t').filter { it.isNotEmpty() }
-    if (tokens.isEmpty()) return ""
-    val out = mutableListOf<String>()
-    var i = 0
-    while (i < tokens.size) {
-        // 连续 3 个以上的短汉字片段，认为是 OCR 把药名拆开了
-        var j = i
-        while (j < tokens.size && isPureCjk(tokens[j]) && tokens[j].length <= 2) j++
-        if (j - i >= 3) {
-            out.add(tokens.subList(i, j).joinToString(""))
-            i = j
-        } else {
-            out.add(tokens[i])
-            i++
-        }
-    }
-    return out.joinToString(" ")
-}
 
 private val LEAD_LABEL = Regex("^(?:Rp\\.?|处方|药品名称|名称|项目名称)[:：]?\\s*", RegexOption.IGNORE_CASE)
 // 行首序号：1. / 1、/ 1) / (1) / ① / "1 药名"；0.9% 这种浓度不剥离
